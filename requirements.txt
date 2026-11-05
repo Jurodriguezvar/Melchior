@@ -1,0 +1,12 @@
+ultralytics>=8.3
+opencv-python>=4.9
+numpy>=1.26
+torch>=2.2
+pyautogui>=0.9.54
+pyperclip>=1.8.2
+pyyaml>=6.0
+# Opcionales (funciones extra)
+# screen-brightness-control>=0.23   # control de brillo
+# pystray>=0.19                     # ícono en la bandeja del sistema
+# pillow>=10.0                      # requerido por pystray
+# pygetwindow>=0.0.9                # macros por ventana activa

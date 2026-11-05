@@ -1,0 +1,17 @@
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+.ipynb_checkpoints/
+
+# Modelos y resultados de entrenamiento (pesan mucho; se comparten por Drive/Releases)
+models/*.pt
+models/*.onnx
+runs/
+datasets/
+
+# Logs y archivos del sistema
+*.log
+.DS_Store
+Thumbs.db
