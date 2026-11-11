@@ -3,17 +3,12 @@ import numpy as np
 
 NUM_KEYPOINTS = 21
 SEQ_LEN = 30
-FEATURE_DIM = NUM_KEYPOINTS * 2 + 2  # 42 keypoints relativos + 2 de trayectoria de la muñeca
+FEATURE_DIM = NUM_KEYPOINTS * 2 + 2  
 WRIST, MIDDLE_MCP = 0, 9
 
 
 def fill_gaps(seq: np.ndarray, max_gap: int = 3):
-    """Interpola linealmente los frames sin detección (NaN).
-
-    seq: (T, 21, 2) con NaN en los frames sin mano.
-    Devuelve la secuencia completa o None si hay un hueco mayor a max_gap
-    o si no hay ninguna detección.
-    """
+   
     seq = np.asarray(seq, dtype=np.float32).copy()
     missing = np.isnan(seq).any(axis=(1, 2))
     if missing.all():
@@ -34,12 +29,7 @@ def fill_gaps(seq: np.ndarray, max_gap: int = 3):
 
 
 def normalize_sequence(seq: np.ndarray) -> np.ndarray:
-    """(T, 21, 2) -> (T, 44).
-
-    - Resta la muñeca en cada frame (invariancia a la posición).
-    - Divide por el tamaño de la mano (distancia muñeca-base del dedo medio).
-    - Añade la trayectoria de la muñeca respecto al primer frame (para gestos dinámicos).
-    """
+    
     seq = np.asarray(seq, dtype=np.float32)
     t = len(seq)
     rel = seq - seq[:, WRIST:WRIST + 1, :]

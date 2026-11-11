@@ -1,15 +1,11 @@
-{
-  "_ejemplos": {
-    "volumen_subir": {"tipo": "tecla", "tecla": "volumeup"},
-    "brillo_subir": {"tipo": "brillo", "delta": 10},
-    "escritorio_derecha": {"tipo": "atajo", "teclas": ["ctrl", "win", "right"]},
-    "abrir_vscode": {"tipo": "abrir_app", "ruta": "code"},
-    "apagar": {"tipo": "apagar", "segundos": 30, "requiere_confirmacion": true}
+
+ {
+  "_pendientes": {
+    "indice": {"tipo": "atajo", "teclas": ["ctrl", "v"]},
+    "paz": {"tipo": "atajo", "teclas": ["win", "shift", "s"]},
+    "deslizar_der": {"tipo": "atajo", "teclas": ["right"]},
+    "deslizar_izq": {"tipo": "atajo", "teclas": ["left"]}
   },
-  "puno":         {"tipo": "atajo", "teclas": ["ctrl", "c"]},
-  "indice":       {"tipo": "atajo", "teclas": ["ctrl", "v"]},
-  "paz":          {"tipo": "atajo", "teclas": ["win", "shift", "s"]},
-  "pulgar":       {"tipo": "tecla", "tecla": "playpause"},
-  "deslizar_der": {"tipo": "atajo", "teclas": ["right"]},
-  "deslizar_izq": {"tipo": "atajo", "teclas": ["left"]}
+  "puno": {"tipo": "atajo", "teclas": ["ctrl", "v"],"cooldown": 1.0, "repetir": true},
+  "pulgar": {"tipo": "atajo", "teclas": ["ctrl", "c"], "cooldown": 1.0, "repetir": true}
 }

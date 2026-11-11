@@ -1,9 +1,4 @@
-"""Paso 3: grabar muestras de un gesto (secuencias de 30 frames de keypoints).
 
-Uso:  python scripts/record.py --gesto puno
-  ESPACIO = grabar una muestra | q = salir
-Guarda data/<gesto>/<sesion>_<n>.npy con forma (30, 21, 2); los frames sin mano quedan en NaN.
-"""
 import argparse
 import sys
 import time
@@ -15,7 +10,7 @@ import numpy as np
 import yaml
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
-from melchior.keypoints import HandKeypointExtractor  # noqa: E402
+from melchior.keypoints import HandKeypointExtractor 
 
 parser = argparse.ArgumentParser()
 parser.add_argument("--gesto", required=True)
@@ -49,6 +44,9 @@ while True:
             if not ok:
                 break
             kp, _ = extractor.extract(frame)
+            if kp is not None:
+                for x, y in kp:
+                    cv2.circle(frame, (int(x), int(y)), 3, (0, 255, 0), -1)
             muestra.append(kp if kp is not None else np.full((21, 2), np.nan, np.float32))
             cv2.putText(frame, f"REC {len(muestra)}/{L}", (10, 25),
                         cv2.FONT_HERSHEY_SIMPLEX, 0.8, (0, 0, 255), 2)

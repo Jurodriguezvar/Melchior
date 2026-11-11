@@ -3,16 +3,17 @@ camara:
   indice: 0
   ancho: 640
   alto: 480
-  fps_reposo: 5      # sin mano detectada
-  fps_activo: 30     # con mano detectada
+  fps_reposo: 5      
+  fps_activo: 30     
 
 yolo:
   pesos: models/yolo_hand_pose.pt
   confianza_minima: 0.5
-
 secuencia:
-  longitud: 30       # frames por muestra
-  max_hueco: 3       # frames consecutivos sin mano que se interpolan
+  longitud: 30     
+  ventana: 8         
+  paso_ventana: 2     
+  max_hueco: 3     
 
 gestos:
   clases: [puno, paz, palma, pulgar, indice, deslizar_der, deslizar_izq, ninguno]
@@ -21,7 +22,7 @@ gestos:
 
 reconocimiento:
   umbral_confianza: 0.85
-  predicciones_consecutivas: 2
+  predicciones_consecutivas: 1
   cooldown_segundos: 2.0
 
 modelo:
