@@ -4,9 +4,6 @@ Control del computador mediante gestos de la mano, en tiempo real, con la cámar
 
 **Pipeline:** cámara → YOLO pose (21 keypoints de la mano) → ventana de 30 frames → transformer → gesto → macro del sistema.
 
-Proyecto final de Programación 2026-II · Universidad Nacional de Colombia.
-La propuesta completa está en [`docs/Propuesta_MELCHIOR.docx`](docs/Propuesta_MELCHIOR.docx).
-
 ## Estructura
 
 ```
