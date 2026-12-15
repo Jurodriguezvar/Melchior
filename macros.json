@@ -1,0 +1,36 @@
+{
+  "_nota": "Mapa de gestos -> acciones (catálogo acciones.json). Derecha/izquierda/arriba/abajo son desde TU punto de vista. 'palma' arma el sistema y 'pulgar' solo confirma el apagado: no llevan macro.",
+
+  "puno":    {"tipo": "accion", "nombre": "reproducir_pausar"},
+  "indice":  {"tipo": "accion", "nombre": "silenciar"},
+  "shaka":   {"tipo": "accion", "nombre": "captura_pantalla"},
+  "cuernos": {"tipo": "accion", "nombre": "apagar"},
+
+  "abierta_izquierda": {"tipo": "accion", "nombre": "diapositiva_anterior"},
+  "abierta_derecha":   {"tipo": "accion", "nombre": "diapositiva_siguiente"},
+  "abierta_arriba":    {"tipo": "accion", "nombre": "volumen_subir"},
+  "abierta_abajo":     {"tipo": "accion", "nombre": "volumen_bajar"},
+
+  "paz_izquierda": {"tipo": "accion", "nombre": "pista_anterior"},
+  "paz_derecha":   {"tipo": "accion", "nombre": "siguiente_pista"},
+  "paz_arriba":    {"tipo": "accion", "nombre": "scroll_arriba"},
+  "paz_abajo":     {"tipo": "accion", "nombre": "scroll_abajo"},
+
+  "pellizco_izquierda": {"tipo": "accion", "nombre": "deshacer"},
+  "pellizco_derecha":   {"tipo": "accion", "nombre": "rehacer"},
+  "pellizco_arriba":    {"tipo": "accion", "nombre": "copiar"},
+  "pellizco_abajo":     {"tipo": "accion", "nombre": "pegar"},
+
+  "tres_izquierda": {"tipo": "accion", "nombre": "brillo_bajar"},
+  "tres_derecha":   {"tipo": "accion", "nombre": "brillo_subir"},
+  "tres_arriba":    {"tipo": "accion", "nombre": "escritorio_anterior"},
+  "tres_abajo":     {"tipo": "accion", "nombre": "escritorio_siguiente"},
+  
+  "cuatro_dedos": {"tipo": "accion", "nombre": "abrir_navegador"},
+  
+  "_opcional_apps": {
+
+   "cuatro_dedos": {"tipo": "accion", "nombre": "abrir_navegador"},
+    "ele":          {"tipo": "accion", "nombre": "abrir_terminal"}
+  }
+}

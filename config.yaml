@@ -1,0 +1,73 @@
+# Configuración general de MELCHIOR
+camara:
+  indice: 0
+  ancho: 640
+  alto: 480
+  fps_reposo: 5      
+  fps_activo: 30     
+
+yolo:
+  pesos: "models/yolo26s-pose-hands.pt"
+  confianza_minima: 0.5
+secuencia:
+  longitud: 30     
+  ventana: 8         
+  paso_ventana: 2     
+  max_hueco: 3     
+
+gestos:
+  clases: [puno, paz, palma, pulgar, indice, deslizar_der, deslizar_izq, ninguno]
+  gesto_armado: palma
+  segundos_armado: 5
+
+reconocimiento:
+  umbral_confianza: 0.85
+  predicciones_consecutivas: 1
+  cooldown_segundos: 3.0
+
+modelo:
+  pesos: models/transformer_v1.pt
+  etiquetas: models/labels_v1.json
+
+# --- Extractor MediaPipe (se añade al final de config.yaml) ---
+mediapipe:
+  modelo: models/hand_landmarker.task
+  num_manos: 2                   # scripts de una mano (record, infer) fuerzan 1
+  confianza_deteccion: 0.5
+  confianza_presencia: 0.5
+  confianza_seguimiento: 0.5
+  invertir_lateralidad: true     # tu cámara no hace espejo: se intercambian Left/Right
+
+# --- Cambio de ventana con dos manos (se añade al final de config.yaml) ---
+ventanas:
+  mano_modificador: izquierda     # tu mano real que MANTIENE Alt
+  tecla_modificador: alt
+  segundos_activar: 0.4           # tiempo con la palma abierta antes de pulsar Alt
+  segundos_gracia: 0.4            # tiempo sin palma antes de soltar Alt (tolera parpadeos)
+  segundos_maximo: 12             # Alt nunca se mantiene más que esto
+  umbral_extendido: 1.6           # razón punta/base: dedo extendido si >= este valor
+  umbral_doblado: 1.35            # dedo doblado si <= este valor
+  paso_movimiento: 1.0            # desplazamiento lateral (en tamaños de mano) para dar un paso
+  ventana_movimiento: 0.35        # en cuántos segundos debe ocurrir ese desplazamiento
+  espera_paso: 0.4                
+  bloqueo_contrario: 1          # tras un paso se ignora el movimiento contrario (el regreso)
+  exigir_palma_al_frente: true    
+
+deslizar:
+  camara_espejo: false        
+  umbral: 1.2                
+  ventana: 0.35               
+  razon_eje: 1.5             
+  espera: 0.5               
+  bloqueo_contrario: 0.6      
+  pose_minima: 0.6           
+  umbral_extendido: 1.6      
+  umbral_doblado: 1.35       
+  umbral_pellizco: 0.35      
+
+poses_estaticas:
+  segundos_mantener: 0.5    
+  movimiento_maximo: 0.6     
+  umbral_extendido: 1.6
+  umbral_doblado: 1.35
+  umbral_pulgar: 1.4          

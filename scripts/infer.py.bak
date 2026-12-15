@@ -1,0 +1,230 @@
+"""Reconocimiento en vivo con MediaPipe, armado, acciones y confirmación para las críticas.
+
+python scripts/infer.py          -> solo SIMULA las acciones (print)
+python scripts/infer.py --real   -> las ejecuta de verdad
+"""
+import argparse
+import json
+import sys
+import threading
+import time
+from collections import deque
+from pathlib import Path
+
+import cv2
+import numpy as np
+import torch
+import yaml
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
+from melchior.confirmacion import Confirmacion
+from melchior.keypoints import CONEXIONES, crear_extractor
+from melchior.macros import cargar_catalogo, cargar_macros, ejecutar, resolver
+from melchior.model import GestureTransformer
+from melchior.preprocessing import fill_gaps, normalize_sequence
+
+parser = argparse.ArgumentParser()
+parser.add_argument("--real", action="store_true", help="ejecutar las acciones de verdad")
+args = parser.parse_args()
+
+cfg = yaml.safe_load(open("config.yaml", encoding="utf-8"))
+rec = cfg["reconocimiento"]
+GESTO_ARMADO = cfg["gestos"]["gesto_armado"]
+SEG_ARMADO = cfg["gestos"]["segundos_armado"]
+PASO = 2  # se predice una vez cada 2 frames
+
+macros = cargar_macros("macros.json")
+cargar_catalogo("acciones.json")
+cc = cfg.get("confirmacion", {})
+conf = Confirmacion(cc.get("gesto", "pulgar"), cc.get("segundos_mantener", 2.0), cc.get("segundos_limite", 6.0))
+
+# ---------- cargar el último modelo entrenado ----------
+pesos = sorted(Path("models").glob("transformer_v*.pt"), key=lambda p: int(p.stem.split("_v")[1]))
+if not pesos:
+    raise SystemExit("No hay modelos en models/. Ejecuta primero scripts/train.py")
+ruta_pesos = pesos[-1]
+version = ruta_pesos.stem.split("_v")[1]
+etiquetas = json.load(open(f"models/labels_v{version}.json", encoding="utf-8"))
+meta_path = Path(f"models/meta_v{version}.json")
+W = json.load(open(meta_path, encoding="utf-8"))["ventana"] if meta_path.exists() else 30
+print(f"Modelo: {ruta_pesos.name} | clases: {etiquetas} | ventana: {W} frames")
+
+if GESTO_ARMADO not in etiquetas:
+    raise SystemExit(f"El gesto de armado '{GESTO_ARMADO}' no está entre las clases del modelo.")
+for g, m in macros.items():
+    try:
+        resolver(m)
+    except KeyError:
+        print(f"AVISO: la macro de '{g}' usa una acción que no existe en acciones.json: {m.get('nombre')}")
+sin_macro = [e for e in etiquetas if e not in macros and e not in ("ninguno", GESTO_ARMADO)]
+sin_modelo = [g for g in macros if g not in etiquetas]
+if sin_macro:
+    print("Gestos entrenados SIN macro:", sin_macro)
+if sin_modelo:
+    print("Macros SIN gesto entrenado (no se activarán):", sin_modelo)
+if conf.gesto not in etiquetas:
+    print(f"AVISO: el gesto de confirmación '{conf.gesto}' no está entre las clases; no se podrá confirmar.")
+print("MODO:", "REAL" if args.real else "SIMULACION (usa --real para ejecutar)")
+
+model = GestureTransformer(n_classes=len(etiquetas), seq_len=W)
+model.load_state_dict(torch.load(ruta_pesos, map_location="cpu"))
+model.eval()
+
+if args.real:
+    from melchior import teclado
+    teclado.obtener()   # crea el teclado virtual al iniciar
+
+extractor = crear_extractor(cfg, num_hands=1)
+cap = cv2.VideoCapture(cfg["camara"]["indice"])
+cap.set(cv2.CAP_PROP_FRAME_WIDTH, cfg["camara"]["ancho"])
+cap.set(cv2.CAP_PROP_FRAME_HEIGHT, cfg["camara"]["alto"])
+
+
+# ---------- ejecución de macros ----------
+def correr(macro):
+    try:
+        ejecutar(macro)
+    except Exception as e:  # p. ej. un permiso o una tecla desconocida
+        print("Error al ejecutar la macro:", e)
+
+
+def lanzar(gesto, macro):
+    if args.real:
+        threading.Thread(target=correr, args=(macro,), daemon=True).start()
+        print(f"[EJECUTADA] {gesto}")
+    else:
+        print(f"[SIMULADA] {gesto}")
+
+
+# ---------- estado ----------
+ventana = deque(maxlen=W)
+frames = 0
+probs = None
+gesto_actual, consecutivas = None, 0
+gesto_visible = None
+armado_hasta = 0.0
+ultimo_por_gesto = {}
+disparado = None          # gesto ya ejecutado y aún sostenido (para repetir: false)
+ultimo_aviso = 0.0
+mensaje, mensaje_hasta = "", 0.0
+t0 = time.time()
+
+while True:
+    ok, frame = cap.read()
+    if not ok:
+        break
+
+    kp, _ = extractor.extract(frame)
+    ventana.append(kp if kp is not None else np.full((21, 2), np.nan, np.float32))
+    frames += 1
+
+    if kp is None:
+        probs, gesto_actual, consecutivas, gesto_visible = None, None, 0, None
+    else:
+        pts = [(int(px), int(py)) for px, py in kp]
+        for a, b in CONEXIONES:
+            cv2.line(frame, pts[a], pts[b], (0, 0, 255), 2)
+        for p in pts:
+            cv2.circle(frame, p, 3, (0, 255, 0), -1)
+
+        if len(ventana) == W and frames % PASO == 0:
+            seq = fill_gaps(np.stack(ventana), cfg["secuencia"]["max_hueco"])
+            if seq is None:
+                probs, gesto_visible = None, None
+            else:
+                entrada = torch.tensor(normalize_sequence(seq))[None]
+                with torch.no_grad():
+                    probs = torch.softmax(model(entrada), dim=1)[0].numpy()
+                i = int(probs.argmax())
+                gesto = etiquetas[i] if (probs[i] >= rec["umbral_confianza"]
+                                         and etiquetas[i] != "ninguno") else None
+                gesto_visible = gesto
+
+                if gesto != disparado:
+                    disparado = None            # soltó el gesto: puede volver a disparar
+                if gesto and gesto == gesto_actual:
+                    consecutivas += 1
+                else:
+                    consecutivas = 1 if gesto else 0
+                gesto_actual = gesto
+
+                ahora = time.time()
+                if gesto and consecutivas >= rec["predicciones_consecutivas"] and not conf.pendiente:
+                    if gesto == GESTO_ARMADO:
+                        if ahora >= armado_hasta:
+                            print("[ARMADO]")
+                        armado_hasta = ahora + SEG_ARMADO
+                        consecutivas = 0
+                    elif gesto in macros:
+                        try:
+                            macro = resolver(macros[gesto])
+                        except KeyError:
+                            macro = None
+                        if macro is None:
+                            pass
+                        elif ahora >= armado_hasta:
+                            if ahora - ultimo_aviso > 2:
+                                print(f"[BLOQUEADO] {gesto}: haz '{GESTO_ARMADO}' primero")
+                                ultimo_aviso = ahora
+                            mensaje, mensaje_hasta = f"BLOQUEADO: haz {GESTO_ARMADO}", ahora + 1.0
+                        elif (ahora - ultimo_por_gesto.get(gesto, 0.0) >= macro.get("cooldown", rec["cooldown_segundos"])
+                              and not (disparado == gesto and not macro.get("repetir", True))):
+                            ultimo_por_gesto[gesto] = ahora
+                            disparado = gesto
+                            armado_hasta = ahora + SEG_ARMADO   # cada acción renueva el armado
+                            consecutivas = 0
+                            if macro.get("requiere_confirmacion"):
+                                conf.iniciar(gesto, macro, ahora)
+                                print(f"[CONFIRMAR] {gesto}: mantén '{conf.gesto}' {conf.mantener:.0f} s "
+                                      f"(límite {conf.limite:.0f} s)")
+                            else:
+                                lanzar(gesto, macro)
+                                mensaje, mensaje_hasta = f"ACCION: {gesto}", ahora + 1.5
+
+    # ---------- confirmación en dos pasos (se evalúa en cada frame) ----------
+    ahora = time.time()
+    resultado = conf.actualizar(gesto_visible, ahora)
+    if resultado:
+        if resultado[0] == "confirmado":
+            print(f"[CONFIRMADO] {resultado[1]}")
+            lanzar(resultado[1], resultado[2])
+            mensaje, mensaje_hasta = f"CONFIRMADO: {resultado[1]}", ahora + 2.0
+            armado_hasta = ahora + SEG_ARMADO
+            disparado, consecutivas = conf.gesto, 0     # el gesto de confirmar, aún sostenido, no dispara su propia acción
+        else:
+            print(f"[CANCELADO] {resultado[1]}")
+            mensaje, mensaje_hasta = "CANCELADO", ahora + 1.5
+
+    # ---------- dibujo ----------
+    fps = frames / (time.time() - t0)
+    cv2.putText(frame, f"FPS: {fps:.1f}", (10, 25), cv2.FONT_HERSHEY_SIMPLEX, 0.6, (0, 255, 255), 2)
+    if probs is not None:
+        for j, nombre in enumerate(etiquetas):
+            cv2.putText(frame, f"{nombre}: {probs[j]:.2f}", (10, 50 + 22 * j),
+                        cv2.FONT_HERSHEY_SIMPLEX, 0.55, (255, 255, 255), 1)
+    y_base = 50 + 22 * len(etiquetas)
+    if gesto_visible:
+        cv2.putText(frame, f"GESTO: {gesto_visible}", (10, y_base + 15),
+                    cv2.FONT_HERSHEY_SIMPLEX, 0.8, (0, 255, 0), 2)
+    restante = armado_hasta - time.time()
+    if restante > 0:
+        cv2.putText(frame, f"ARMADO {restante:.1f}s", (10, y_base + 45),
+                    cv2.FONT_HERSHEY_SIMPLEX, 0.7, (0, 255, 0), 2)
+    else:
+        cv2.putText(frame, f"BLOQUEADO ({GESTO_ARMADO} para armar)", (10, y_base + 45),
+                    cv2.FONT_HERSHEY_SIMPLEX, 0.6, (150, 150, 150), 2)
+    if conf.pendiente:
+        mantenido, queda = conf.progreso(time.time())
+        cv2.putText(frame, f"CONFIRMAR {conf.nombre}: manten {conf.gesto} ({queda:.0f}s)", (10, y_base + 75),
+                    cv2.FONT_HERSHEY_SIMPLEX, 0.6, (0, 0, 255), 2)
+        cv2.rectangle(frame, (10, y_base + 85), (210, y_base + 97), (255, 255, 255), 1)
+        cv2.rectangle(frame, (10, y_base + 85), (10 + int(200 * mantenido), y_base + 97), (0, 0, 255), -1)
+    if time.time() < mensaje_hasta:
+        cv2.putText(frame, mensaje, (10, frame.shape[0] - 15),
+                    cv2.FONT_HERSHEY_SIMPLEX, 0.9, (0, 0, 255), 2)
+    cv2.imshow("MELCHIOR - reconocimiento", frame)
+    if cv2.waitKey(1) & 0xFF == ord("q"):
+        break
+
+cap.release()
+cv2.destroyAllWindows()

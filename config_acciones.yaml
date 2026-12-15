@@ -1,0 +1,6 @@
+
+# --- Confirmación en dos pasos (se añade al final de config.yaml) ---
+confirmacion:
+  gesto: pulgar               # gesto que confirma una acción crítica (apagar)
+  segundos_mantener: 2        # tiempo que hay que sostenerlo
+  segundos_limite: 6          # si no se confirma en este tiempo, se cancela

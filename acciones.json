@@ -1,0 +1,44 @@
+{
+  "_ayuda": "Catálogo de acciones (Pop!_OS 24.04 / COSMIC). Se prueban con: python scripts/probar_accion.py NOMBRE. Un gesto las usa en macros.json con {\"tipo\": \"accion\", \"nombre\": \"...\"}.",
+
+  "volumen_subir": {"tipo": "tecla", "tecla": "volumeup", "cooldown": 0.3, "repetir": true},
+  "volumen_bajar": {"tipo": "tecla", "tecla": "volumedown", "cooldown": 0.3, "repetir": true},
+  "silenciar": {"tipo": "tecla", "tecla": "volumemute", "repetir": false},
+  "brillo_subir": {"tipo": "tecla", "tecla": "brightnessup", "cooldown": 0.4, "repetir": true},
+  "brillo_bajar": {"tipo": "tecla", "tecla": "brightnessdown", "cooldown": 0.4, "repetir": true},
+  "reproducir_pausar": {"tipo": "tecla", "tecla": "playpause", "repetir": false},
+  "siguiente_pista": {"tipo": "tecla", "tecla": "nexttrack", "repetir": false},
+  "pista_anterior": {"tipo": "tecla", "tecla": "prevtrack", "repetir": false},
+
+  "diapositiva_siguiente": {"tipo": "tecla", "tecla": "right", "cooldown": 0.5, "repetir": false},
+  "diapositiva_anterior": {"tipo": "tecla", "tecla": "left", "cooldown": 0.5, "repetir": false},
+  "scroll_arriba": {"tipo": "scroll", "pasos": 3, "cooldown": 0.15, "repetir": true},
+  "scroll_abajo": {"tipo": "scroll", "pasos": -3, "cooldown": 0.15, "repetir": true},
+  "escritorio_siguiente": {"tipo": "atajo", "teclas": ["win", "ctrl", "down"], "repetir": false},
+  "escritorio_anterior": {"tipo": "atajo", "teclas": ["win", "ctrl", "up"], "repetir": false},
+
+  "copiar": {"tipo": "atajo", "teclas": ["ctrl", "c"], "repetir": false},
+  "pegar": {"tipo": "atajo", "teclas": ["ctrl", "v"], "repetir": false},
+  "deshacer": {"tipo": "atajo", "teclas": ["ctrl", "z"], "cooldown": 0.5, "repetir": true},
+  "rehacer": {"tipo": "atajo", "teclas": ["ctrl", "shift", "z"], "cooldown": 0.5, "repetir": true},
+  "captura_pantalla": {"tipo": "tecla", "tecla": "printscreen", "repetir": false},
+
+  "abrir_terminal": {"tipo": "atajo", "teclas": ["win", "t"], "repetir": false},
+  "abrir_archivos": {"tipo": "atajo", "teclas": ["win", "f"], "repetir": false},
+  "abrir_navegador": {"tipo": "abrir_url", "url": "https://www.google.com", "repetir": false},
+
+  "apagar": {"tipo": "apagar", "requiere_confirmacion": true, "repetir": false},
+
+  "_alternativas_si_las_teclas_no_responden": {
+    "volumen_subir": {"tipo": "comando", "cmd": ["pactl", "set-sink-volume", "@DEFAULT_SINK@", "+5%"]},
+    "volumen_bajar": {"tipo": "comando", "cmd": ["pactl", "set-sink-volume", "@DEFAULT_SINK@", "-5%"]},
+    "silenciar": {"tipo": "comando", "cmd": ["pactl", "set-sink-mute", "@DEFAULT_SINK@", "toggle"]},
+    "brillo_subir": {"tipo": "comando", "cmd": ["brightnessctl", "set", "10%+"]},
+    "brillo_bajar": {"tipo": "comando", "cmd": ["brightnessctl", "set", "10%-"]},
+    "reproducir_pausar": {"tipo": "comando", "cmd": ["playerctl", "play-pause"]},
+    "siguiente_pista": {"tipo": "comando", "cmd": ["playerctl", "next"]},
+    "pista_anterior": {"tipo": "comando", "cmd": ["playerctl", "previous"]},
+    "abrir_terminal": {"tipo": "abrir_app", "ruta": "cosmic-term"},
+    "abrir_archivos": {"tipo": "abrir_app", "ruta": "cosmic-files"}
+  }
+}
